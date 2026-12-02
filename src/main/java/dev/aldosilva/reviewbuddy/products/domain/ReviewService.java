@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +24,13 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final ProductRepository productRepository;
 
-    ReviewService(ReviewRepository reviewRepository, ProductRepository productRepository) {
+    private final ApplicationEventPublisher events;
+
+    ReviewService(
+            ReviewRepository reviewRepository, ProductRepository productRepository, ApplicationEventPublisher events) {
         this.reviewRepository = reviewRepository;
         this.productRepository = productRepository;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -93,6 +98,7 @@ public class ReviewService {
         review.setLiked(cmd.liked().trim());
         review.setImproved(cmd.improved().trim());
         var saved = reviewRepository.save(review);
+        events.publishEvent(new ReviewCreatedEvent(cmd.productId()));
         return toDto(saved);
     }
 

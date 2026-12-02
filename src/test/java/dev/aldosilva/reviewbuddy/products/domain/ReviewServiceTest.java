@@ -32,11 +32,14 @@ class ReviewServiceTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher events;
+
     private ReviewService service;
 
     @BeforeEach
     void setUp() {
-        service = new ReviewService(reviewRepository, productRepository);
+        service = new ReviewService(reviewRepository, productRepository, events);
     }
 
     private static ProductEntity product(Long makerId) {
