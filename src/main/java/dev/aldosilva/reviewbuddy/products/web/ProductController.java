@@ -1,6 +1,7 @@
 package dev.aldosilva.reviewbuddy.products.web;
 
 import dev.aldosilva.reviewbuddy.products.domain.ProductService;
+import dev.aldosilva.reviewbuddy.products.domain.ProductSummaryService;
 import dev.aldosilva.reviewbuddy.products.domain.ReviewService;
 import dev.aldosilva.reviewbuddy.products.domain.models.CreateProductCmd;
 import dev.aldosilva.reviewbuddy.products.domain.models.ReviewDto;
@@ -37,10 +38,16 @@ class ProductController {
 
     private final UsersAPI usersAPI;
     private final ReviewService reviewService;
+    private final ProductSummaryService summaryService;
 
-    ProductController(ProductService productService, ReviewService reviewService, UsersAPI usersAPI) {
+    ProductController(
+            ProductService productService,
+            ReviewService reviewService,
+            ProductSummaryService summaryService,
+            UsersAPI usersAPI) {
         this.productService = productService;
         this.reviewService = reviewService;
+        this.summaryService = summaryService;
         this.usersAPI = usersAPI;
     }
 
@@ -52,7 +59,11 @@ class ProductController {
         model.addAttribute("product", product);
         model.addAttribute("makerName", usersAPI.findNameById(product.makerId()).orElse("Unknown maker"));
         model.addAttribute("submittedAgo", RelativeTime.ago(product.createdAt(), Instant.now()));
-        model.addAttribute("ratingSummary", reviewService.ratingSummary(id));
+        var ratingSummary = reviewService.ratingSummary(id);
+        model.addAttribute("ratingSummary", ratingSummary);
+        model.addAttribute("aiSummary", summaryService.findSummary(id).orElse(null));
+        model.addAttribute("summaryMinReviews", ProductSummaryService.MIN_REVIEWS);
+        model.addAttribute("needsMoreReviews", ratingSummary.reviewCount() < ProductSummaryService.MIN_REVIEWS);
         model.addAttribute("reviews", reviewViews(reviewService.listReviews(id)));
         return "products/detail";
     }

@@ -11,6 +11,7 @@ import dev.aldosilva.reviewbuddy.TestcontainersConfiguration;
 import dev.aldosilva.reviewbuddy.products.domain.models.CreateReviewCmd;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * End to end against Postgres with a stubbed AI generator. Not transactional: summaries are generated after the review
@@ -39,6 +41,9 @@ class ProductSummaryServiceTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private TransactionTemplate tx;
+
     @MockitoBean
     private ReviewSummaryGenerator generator;
 
@@ -46,16 +51,29 @@ class ProductSummaryServiceTest {
 
     @BeforeEach
     void freshProduct() {
-        jdbc.update("delete from product_summaries");
-        jdbc.update("delete from reviews");
-        for (long id = 10; id < 14; id++) {
-            jdbc.update(
-                    "insert into users (id, name, email, password, role) select ?, ?, ?, password, role from users where id = 1",
-                    id,
-                    "Reviewer " + id,
-                    "r" + id + "@example.com");
-        }
+        // Auto-commit is off, so setup must run in a transaction to be visible to the services.
+        tx.executeWithoutResult(status -> {
+            jdbc.update("delete from product_summaries");
+            jdbc.update("delete from reviews");
+            for (long id = 10; id < 14; id++) {
+                jdbc.update(
+                        "insert into users (id, name, email, password, role) select ?, ?, ?, password, role from users where id = 1 on conflict do nothing",
+                        id,
+                        "Reviewer " + id,
+                        "r" + id + "@example.com");
+            }
+        });
         productId = 1L;
+    }
+
+    /** This test commits data to the shared database, so it must leave it as it found it for other test classes. */
+    @AfterEach
+    void cleanUp() {
+        tx.executeWithoutResult(status -> {
+            jdbc.update("delete from product_summaries");
+            jdbc.update("delete from reviews");
+            jdbc.update("delete from users where id between 10 and 13");
+        });
     }
 
     private void review(long reviewerId) {
@@ -130,9 +148,9 @@ class ProductSummaryServiceTest {
 
     @Test
     void olderSnapshotNeverOverwritesOneBasedOnMoreReviews() {
-        summaryRepository.saveIfNotOlder(productId, "new", "new", 5);
+        tx.executeWithoutResult(status -> summaryRepository.saveIfNotOlder(productId, "new", "new", 5));
 
-        var updated = summaryRepository.saveIfNotOlder(productId, "old", "old", 3);
+        var updated = tx.execute(status -> summaryRepository.saveIfNotOlder(productId, "old", "old", 3));
 
         assertThat(updated).isZero();
         var saved = summaryRepository.findByProductId(productId).orElseThrow();

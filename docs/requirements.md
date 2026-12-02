@@ -23,8 +23,8 @@ This document derives implementable use cases from the [Product Requirements Doc
 | UC-007     | Submit a Structured Review                      | COMPLETED       |
 | UC-008     | View Product Reviews                            | COMPLETED       |
 | UC-009     | View Rating Summary and Distribution            | COMPLETED       |
-| UC-010     | Generate an AI Summary of Product Reviews       | IN_PROGRESS     |
-| UC-011     | View an AI Summary or Its Unavailable Message   | NOT_IMPLEMENTED |
+| UC-010     | Generate an AI Summary of Product Reviews       | COMPLETED       |
+| UC-011     | View an AI Summary or Its Unavailable Message   | COMPLETED       |
 
 ## Detailed Use Cases
 
@@ -149,7 +149,7 @@ This document derives implementable use cases from the [Product Requirements Doc
 
 ### UC-010 — Generate an AI Summary of Product Reviews
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Depends On:** UC-007
 - **Description:** The system produces an AI-generated summary of a product's reviews to help makers understand overall feedback. A summary is only generated once the product has at least 3 reviews (mockup: `product-new.html`: "needs at least 3 reviews").
 - **Acceptance Criteria:**
@@ -162,7 +162,7 @@ This document derives implementable use cases from the [Product Requirements Doc
 
 ### UC-011 — View an AI Summary or Its Unavailable Message
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-006, UC-010
 - **Description:** Any visitor sees the product's AI summary on its page, or an explanation when none exists yet (mockup: AI summary panel on `product.html` and `product-new.html`).
 - **Acceptance Criteria:**

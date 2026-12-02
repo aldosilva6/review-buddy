@@ -1,16 +1,20 @@
 package dev.aldosilva.reviewbuddy.products.domain;
 
+import dev.aldosilva.reviewbuddy.products.domain.models.ProductSummaryDto;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-class ProductSummaryService {
+public class ProductSummaryService {
 
-    static final int MIN_REVIEWS = 3;
+    /** Reviews a product needs before a summary is generated. */
+    public static final int MIN_REVIEWS = 3;
 
     private static final Logger LOG = LoggerFactory.getLogger(ProductSummaryService.class);
 
@@ -28,6 +32,14 @@ class ProductSummaryService {
         this.summaryRepository = summaryRepository;
         this.generator = generator;
         this.tx = tx;
+    }
+
+    /** The stored summary, if one has been generated. */
+    @Transactional(readOnly = true)
+    public Optional<ProductSummaryDto> findSummary(Long productId) {
+        return summaryRepository
+                .findByProductId(productId)
+                .map(s -> new ProductSummaryDto(s.getLikedSummary(), s.getImprovedSummary(), s.getReviewCount()));
     }
 
     @ApplicationModuleListener

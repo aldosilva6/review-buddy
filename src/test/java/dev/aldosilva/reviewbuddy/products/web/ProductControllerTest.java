@@ -12,10 +12,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import dev.aldosilva.reviewbuddy.ApplicationProperties;
 import dev.aldosilva.reviewbuddy.config.WebSecurityConfig;
 import dev.aldosilva.reviewbuddy.products.domain.ProductService;
+import dev.aldosilva.reviewbuddy.products.domain.ProductSummaryService;
 import dev.aldosilva.reviewbuddy.products.domain.ReviewService;
 import dev.aldosilva.reviewbuddy.products.domain.models.CategoryDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.CreateProductCmd;
 import dev.aldosilva.reviewbuddy.products.domain.models.ProductDto;
+import dev.aldosilva.reviewbuddy.products.domain.models.ProductSummaryDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.RatingSummaryDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.ReviewDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.StarShareDto;
@@ -68,6 +70,9 @@ class ProductControllerTest {
 
     @MockitoBean
     private ReviewService reviewService;
+
+    @MockitoBean
+    private ProductSummaryService summaryService;
 
     private static final List<CategoryDto> CATEGORIES =
             List.of(new CategoryDto(1L, "Design", "design"), new CategoryDto(2L, "Productivity", "productivity"));
@@ -612,5 +617,75 @@ class ProductControllerTest {
                 .contains("Based on 1 review<")
                 .contains("5.0")
                 .contains("100%");
+    }
+
+    private void stubReviewCount(long count) {
+        when(reviewService.ratingSummary(7L)).thenReturn(new RatingSummaryDto(4.0, count, NO_RATINGS.distribution()));
+    }
+
+    @Test
+    void aiSummaryIsShownToAnonymousVisitorWithItsReviewCount() {
+        stubDetail();
+        stubReviewCount(12);
+        when(summaryService.findSummary(7L))
+                .thenReturn(Optional.of(new ProductSummaryDto("Clean interface", "Needs dark mode", 12)));
+
+        var result = mockMvc.get().uri("/products/7").exchange();
+
+        assertThat(result)
+                .hasStatusOk()
+                .bodyText()
+                .contains("AI Summary")
+                .contains("Generated from 12 reviews")
+                .contains("Clean interface")
+                .contains("Needs dark mode")
+                .doesNotContain("AI summary not available yet.");
+    }
+
+    @Test
+    void aiSummaryCountIsSingularForOneReview() {
+        stubDetail();
+        when(summaryService.findSummary(7L)).thenReturn(Optional.of(new ProductSummaryDto("a", "b", 1)));
+
+        assertThat(mockMvc.get().uri("/products/7").exchange()).bodyText().contains("Generated from 1 review<");
+    }
+
+    @Test
+    void unavailableMessageStatesHowManyReviewsAreNeededBelowThree() {
+        stubDetail();
+        stubReviewCount(2);
+        when(summaryService.findSummary(7L)).thenReturn(Optional.empty());
+
+        var result = mockMvc.get().uri("/products/7").exchange();
+
+        assertThat(result)
+                .hasStatusOk()
+                .bodyText()
+                .contains("AI summary not available yet.")
+                .contains("needs at least 3 reviews")
+                .contains("It currently has 2.");
+    }
+
+    @Test
+    void unavailableMessageForProductWithoutReviewsSaysItHasZero() {
+        stubDetail();
+        when(summaryService.findSummary(7L)).thenReturn(Optional.empty());
+
+        assertThat(mockMvc.get().uri("/products/7").exchange())
+                .bodyText()
+                .contains("AI summary not available yet.")
+                .contains("It currently has 0.");
+    }
+
+    @Test
+    void unavailableMessageWithEnoughReviewsOmitsTheMinimumExplanation() {
+        stubDetail();
+        stubReviewCount(3);
+        when(summaryService.findSummary(7L)).thenReturn(Optional.empty());
+
+        assertThat(mockMvc.get().uri("/products/7").exchange())
+                .bodyText()
+                .contains("AI summary not available yet.")
+                .doesNotContain("needs at least");
     }
 }
