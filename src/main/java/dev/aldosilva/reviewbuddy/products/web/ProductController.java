@@ -52,6 +52,7 @@ class ProductController {
         model.addAttribute("product", product);
         model.addAttribute("makerName", usersAPI.findNameById(product.makerId()).orElse("Unknown maker"));
         model.addAttribute("submittedAgo", RelativeTime.ago(product.createdAt(), Instant.now()));
+        model.addAttribute("ratingSummary", reviewService.ratingSummary(id));
         model.addAttribute("reviews", reviewViews(reviewService.listReviews(id)));
         return "products/detail";
     }

@@ -16,7 +16,9 @@ import dev.aldosilva.reviewbuddy.products.domain.ReviewService;
 import dev.aldosilva.reviewbuddy.products.domain.models.CategoryDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.CreateProductCmd;
 import dev.aldosilva.reviewbuddy.products.domain.models.ProductDto;
+import dev.aldosilva.reviewbuddy.products.domain.models.RatingSummaryDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.ReviewDto;
+import dev.aldosilva.reviewbuddy.products.domain.models.StarShareDto;
 import dev.aldosilva.reviewbuddy.shared.BadRequestException;
 import dev.aldosilva.reviewbuddy.shared.PagedResult;
 import dev.aldosilva.reviewbuddy.users.UsersAPI;
@@ -360,6 +362,16 @@ class ProductControllerTest {
         assertThat(result).hasStatusOk().bodyText().contains("No products have been submitted yet.");
     }
 
+    private static final RatingSummaryDto NO_RATINGS = new RatingSummaryDto(
+            null,
+            0L,
+            List.of(
+                    new StarShareDto(5, 0),
+                    new StarShareDto(4, 0),
+                    new StarShareDto(3, 0),
+                    new StarShareDto(2, 0),
+                    new StarShareDto(1, 0)));
+
     private void stubDetail() {
         var product = new ProductDto(
                 7L,
@@ -374,6 +386,7 @@ class ProductControllerTest {
                 null,
                 0L);
         when(productService.findById(7L)).thenReturn(Optional.of(product));
+        when(reviewService.ratingSummary(7L)).thenReturn(NO_RATINGS);
         when(usersAPI.findNameById(2L)).thenReturn(Optional.of("Marco Silva"));
     }
 
@@ -529,5 +542,75 @@ class ProductControllerTest {
                 .bodyText()
                 .doesNotContain("<script>alert(1)</script>")
                 .contains("&lt;script&gt;");
+    }
+
+    @Test
+    void ratingPanelShowsAverageCountAndPercentagePerStarLevel() {
+        stubDetail();
+        when(reviewService.ratingSummary(7L))
+                .thenReturn(new RatingSummaryDto(
+                        4.5,
+                        12L,
+                        List.of(
+                                new StarShareDto(5, 60),
+                                new StarShareDto(4, 25),
+                                new StarShareDto(3, 10),
+                                new StarShareDto(2, 5),
+                                new StarShareDto(1, 0))));
+
+        var result = mockMvc.get().uri("/products/7").exchange();
+
+        assertThat(result)
+                .hasStatusOk()
+                .bodyText()
+                .contains("4.5")
+                .contains("/ 5")
+                .contains("Based on 12 reviews")
+                .contains("5★")
+                .contains("60%")
+                .contains("width:60%")
+                .contains("25%")
+                .contains("10%")
+                .contains("5%")
+                .contains("1★")
+                .contains("0%");
+    }
+
+    @Test
+    void ratingPanelOfUnreviewedProductShowsZeroReviewsZeroPercentAndNoAverage() {
+        stubDetail();
+
+        var result = mockMvc.get().uri("/products/7").exchange();
+
+        assertThat(result)
+                .hasStatusOk()
+                .bodyText()
+                .contains("Based on 0 reviews")
+                .contains("0%")
+                .doesNotContain("/ 5")
+                .doesNotContain("fa-star");
+    }
+
+    @Test
+    void ratingPanelUsesSingularForOneReview() {
+        stubDetail();
+        when(reviewService.ratingSummary(7L))
+                .thenReturn(new RatingSummaryDto(
+                        5.0,
+                        1L,
+                        List.of(
+                                new StarShareDto(5, 100),
+                                new StarShareDto(4, 0),
+                                new StarShareDto(3, 0),
+                                new StarShareDto(2, 0),
+                                new StarShareDto(1, 0))));
+
+        var result = mockMvc.get().uri("/products/7").exchange();
+
+        assertThat(result)
+                .bodyText()
+                .contains("Based on 1 review<")
+                .contains("5.0")
+                .contains("100%");
     }
 }

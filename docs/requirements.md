@@ -21,8 +21,8 @@ This document derives implementable use cases from the [Product Requirements Doc
 | UC-005     | Search and Filter Products                      | COMPLETED       |
 | UC-006     | View a Product Page                             | COMPLETED       |
 | UC-007     | Submit a Structured Review                      | COMPLETED       |
-| UC-008     | View Product Reviews                            | IN_PROGRESS     |
-| UC-009     | View Rating Summary and Distribution            | NOT_IMPLEMENTED |
+| UC-008     | View Product Reviews                            | COMPLETED       |
+| UC-009     | View Rating Summary and Distribution            | COMPLETED       |
 | UC-010     | Generate an AI Summary of Product Reviews       | NOT_IMPLEMENTED |
 | UC-011     | View an AI Summary or Its Unavailable Message   | NOT_IMPLEMENTED |
 
@@ -125,7 +125,7 @@ This document derives implementable use cases from the [Product Requirements Doc
 
 ### UC-008 — View Product Reviews
 
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED
 - **Depends On:** UC-007
 - **Description:** Any visitor reads the reviews written for a product (mockup: review list on `product.html`).
 - **Acceptance Criteria:**
@@ -137,7 +137,7 @@ This document derives implementable use cases from the [Product Requirements Doc
 
 ### UC-009 — View Rating Summary and Distribution
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-007
 - **Description:** Any visitor sees the product's average rating, review count and the share of reviews at each star level (mockup: rating panel on `product.html`).
 - **Acceptance Criteria:**

@@ -3,6 +3,7 @@ package dev.aldosilva.reviewbuddy.products.domain;
 import dev.aldosilva.reviewbuddy.products.domain.models.CategoryDto;
 import dev.aldosilva.reviewbuddy.products.domain.models.CreateProductCmd;
 import dev.aldosilva.reviewbuddy.products.domain.models.ProductDto;
+import dev.aldosilva.reviewbuddy.products.domain.models.RatingStatsDto;
 import dev.aldosilva.reviewbuddy.shared.BadRequestException;
 import dev.aldosilva.reviewbuddy.shared.PagedResult;
 import java.util.List;
@@ -18,25 +19,35 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProductService {
 
+    private static final RatingStatsDto NO_REVIEWS = new RatingStatsDto(null, 0L);
+
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ReviewService reviewService;
 
-    ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    ProductService(
+            ProductRepository productRepository, CategoryRepository categoryRepository, ReviewService reviewService) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.reviewService = reviewService;
     }
 
     @Transactional(readOnly = true)
     public PagedResult<ProductDto> listProducts(
             int pageNo, int pageSize, String query, String categorySlug, String sort) {
         var pageable = PageRequest.of(Math.max(pageNo - 1, 0), pageSize, resolveSort(sort));
-        return PagedResult.from(productRepository.search(escapeLike(query), categorySlug, pageable))
-                .map(this::toDto);
+        var page = productRepository.search(escapeLike(query), categorySlug, pageable);
+        var stats = reviewService.ratingStats(
+                page.getContent().stream().map(ProductEntity::getId).toList());
+        return PagedResult.from(page).map(product -> toDto(product, stats.getOrDefault(product.getId(), NO_REVIEWS)));
     }
 
     @Transactional(readOnly = true)
     public Optional<ProductDto> findById(Long id) {
-        return productRepository.findById(id).map(this::toDto);
+        return productRepository
+                .findById(id)
+                .map(product ->
+                        toDto(product, reviewService.ratingStats(List.of(id)).getOrDefault(id, NO_REVIEWS)));
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +71,7 @@ public class ProductService {
                 cmd.coverImageUrl() == null || cmd.coverImageUrl().isBlank()
                         ? null
                         : cmd.coverImageUrl().trim());
-        return toDto(productRepository.save(product));
+        return toDto(productRepository.save(product), NO_REVIEWS);
     }
 
     /** Makes user text literal inside a LIKE pattern (escape char is backslash). */
@@ -79,7 +90,7 @@ public class ProductService {
         };
     }
 
-    private ProductDto toDto(ProductEntity product) {
+    private ProductDto toDto(ProductEntity product, RatingStatsDto rating) {
         return new ProductDto(
                 product.getId(),
                 product.getMakerId(),
@@ -90,9 +101,8 @@ public class ProductService {
                 product.getWebsiteUrl(),
                 product.getCoverImageUrl(),
                 product.getCreatedAt(),
-                // Reviews are not modeled yet (UC-007), so no product has a rating or any reviews.
-                null,
-                0L);
+                rating.averageRating(),
+                rating.reviewCount());
     }
 
     private CategoryDto toDto(CategoryEntity category) {

@@ -32,6 +32,27 @@
                     <p class="text-sm text-grey" th:text="'Submitted ' + ${submittedAgo}">Submitted 3 months ago</p>
                 </div>
             </div>
+            <aside class="mt-5 max-w-sm rounded-3xl border-2 border-black bg-white p-6" aria-label="Rating summary" data-testid="rating-summary">
+                <div class="flex items-baseline gap-2" th:if="${ratingSummary.averageRating != null}">
+                    <span class="font-heading text-5xl font-bold" th:text="${#numbers.formatDecimal(ratingSummary.averageRating, 1, 1)}">4.5</span>
+                    <span class="text-grey">/ 5</span>
+                </div>
+                <div class="mt-1" aria-hidden="true" th:if="${ratingSummary.averageRating != null}">
+                    <i th:each="n : ${#numbers.sequence(1, 5)}"
+                       th:classappend="${n <= T(java.lang.Math).round(ratingSummary.averageRating)} ? 'fas' : 'far'" class="fa-star"></i>
+                </div>
+                <p class="mt-1 text-grey"
+                   th:text="${ratingSummary.reviewCount == 1} ? 'Based on 1 review' : 'Based on ' + ${ratingSummary.reviewCount} + ' reviews'">Based on 12 reviews</p>
+                <div class="mt-4 grid gap-2">
+                    <div th:each="share : ${ratingSummary.distribution}" class="flex items-center gap-2 text-sm">
+                        <span class="w-8" th:text="${share.stars} + '★'">5★</span>
+                        <div class="h-2.5 flex-1 overflow-hidden rounded-full border border-black bg-white">
+                            <div class="h-full bg-green" th:style="'width:' + ${share.percent} + '%'"></div>
+                        </div>
+                        <span class="w-10 text-right" th:text="${share.percent} + '%'">60%</span>
+                    </div>
+                </div>
+            </aside>
             <a th:href="@{/products/{id}/review(id=${product.id})}"
                class="mt-6 inline-block rounded-full border-2 border-black bg-black px-5 py-2.5 font-semibold text-white hover:bg-neutral-700">Write a review</a>
         </div>

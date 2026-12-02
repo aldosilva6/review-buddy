@@ -8,9 +8,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.aldosilva.reviewbuddy.products.domain.models.CreateProductCmd;
+import dev.aldosilva.reviewbuddy.products.domain.models.RatingStatsDto;
 import dev.aldosilva.reviewbuddy.shared.BadRequestException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +38,9 @@ class ProductServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
 
+    @Mock
+    private ReviewService reviewService;
+
     private static CategoryEntity category(Long id, String name, String slug) {
         var category = new CategoryEntity();
         category.setId(id);
@@ -46,7 +51,7 @@ class ProductServiceTest {
 
     @Test
     void listProductsMapsEntitiesToDtosAndPreservesPagingInfo() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
 
         var product = new ProductEntity();
         product.setId(1L);
@@ -87,7 +92,7 @@ class ProductServiceTest {
 
     @Test
     void listProductsClampsPageNumberBelowOneToFirstPage() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         Pageable expectedPageable = PageRequest.of(0, 6, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(productRepository.search(null, null, expectedPageable))
                 .thenReturn(new PageImpl<>(List.of(), expectedPageable, 0));
@@ -99,7 +104,7 @@ class ProductServiceTest {
 
     @Test
     void listProductsPassesSearchQueryAndCategorySlugThroughToRepository() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         var expectedPageable = PageRequest.of(0, 6, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(productRepository.search("flow", "productivity", expectedPageable))
                 .thenReturn(new PageImpl<>(List.of(), expectedPageable, 0));
@@ -118,7 +123,7 @@ class ProductServiceTest {
         "unknown,createdAt,DESC"
     })
     void listProductsResolvesSortKeyToExpectedOrder(String sortKey, String property, Sort.Direction direction) {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         var expectedPageable = PageRequest.of(0, 6, Sort.by(direction, property));
         when(productRepository.search(null, null, expectedPageable))
                 .thenReturn(new PageImpl<>(List.of(), expectedPageable, 0));
@@ -130,7 +135,7 @@ class ProductServiceTest {
 
     @Test
     void findByIdMapsEntityToDto() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         var product = new ProductEntity();
         product.setId(1L);
         product.setMakerId(2L);
@@ -150,7 +155,7 @@ class ProductServiceTest {
 
     @Test
     void findByIdReturnsEmptyWhenProductDoesNotExist() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThat(service.findById(99L)).isEmpty();
@@ -158,7 +163,7 @@ class ProductServiceTest {
 
     @Test
     void listCategoriesDelegatesToRepositoryAndMapsToDto() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         when(categoryRepository.findAllOrderByName())
                 .thenReturn(List.of(category(1L, "Design", "design"), category(2L, "Productivity", "productivity")));
 
@@ -173,7 +178,7 @@ class ProductServiceTest {
 
     @Test
     void createProductPersistsTrimmedValuesForMakerAndCategory() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         when(categoryRepository.findBySlug("design")).thenReturn(Optional.of(category(2L, "Design", "design")));
         when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -191,7 +196,7 @@ class ProductServiceTest {
 
     @Test
     void createProductRejectsUnknownCategory() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         when(categoryRepository.findBySlug("bogus")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() ->
@@ -202,7 +207,7 @@ class ProductServiceTest {
 
     @Test
     void listProductsEscapesLikeWildcardsInSearchQuery() {
-        var service = new ProductService(productRepository, categoryRepository);
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
         var expectedPageable = PageRequest.of(0, 6, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(productRepository.search("100\\%\\_a\\\\b", null, expectedPageable))
                 .thenReturn(new PageImpl<>(List.of(), expectedPageable, 0));
@@ -210,5 +215,43 @@ class ProductServiceTest {
         service.listProducts(1, 6, "100%_a\\b", null, "newest");
 
         verify(productRepository).search("100\\%\\_a\\\\b", null, expectedPageable);
+    }
+
+    @Test
+    void findByIdIncludesAverageRatingAndReviewCount() {
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
+        var product = new ProductEntity();
+        product.setId(7L);
+        product.setMakerId(2L);
+        product.setName("TaskFlow");
+        product.setTagline("t");
+        product.setDescription("d");
+        product.setCategory(category(1L, "Design", "design"));
+        when(productRepository.findById(7L)).thenReturn(Optional.of(product));
+        when(reviewService.ratingStats(List.of(7L))).thenReturn(Map.of(7L, new RatingStatsDto(4.5, 12L)));
+
+        var dto = service.findById(7L).orElseThrow();
+
+        assertThat(dto.averageRating()).isEqualTo(4.5);
+        assertThat(dto.reviewCount()).isEqualTo(12L);
+    }
+
+    @Test
+    void findByIdOfUnreviewedProductHasNoRatingAndZeroReviews() {
+        var service = new ProductService(productRepository, categoryRepository, reviewService);
+        var product = new ProductEntity();
+        product.setId(7L);
+        product.setMakerId(2L);
+        product.setName("TaskFlow");
+        product.setTagline("t");
+        product.setDescription("d");
+        product.setCategory(category(1L, "Design", "design"));
+        when(productRepository.findById(7L)).thenReturn(Optional.of(product));
+        when(reviewService.ratingStats(List.of(7L))).thenReturn(Map.of());
+
+        var dto = service.findById(7L).orElseThrow();
+
+        assertThat(dto.averageRating()).isNull();
+        assertThat(dto.reviewCount()).isZero();
     }
 }
