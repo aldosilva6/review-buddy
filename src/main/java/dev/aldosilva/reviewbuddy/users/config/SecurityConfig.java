@@ -16,10 +16,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * Created by aldo on Nov, 2026
  */
 @Configuration
-public class SecurityConfig {
+class SecurityConfig {
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
@@ -29,7 +29,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(UserDetailsService uds, PasswordEncoder pe) {
+    AuthenticationManager authenticationManager(UserDetailsService uds, PasswordEncoder pe) {
         var authProvider = new DaoAuthenticationProvider(uds);
         authProvider.setPasswordEncoder(pe);
 

@@ -11,7 +11,7 @@ import org.springframework.web.servlet.ModelAndView;
  * Created by aldo on Nov, 2026
  */
 @ControllerAdvice
-public class GlobalExceptionHandler {
+class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     ModelAndView handle(ResourceNotFoundException e) {

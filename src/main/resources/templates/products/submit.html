@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Submit a product</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <section class="bg-green-soft px-5 py-14">
+        <div class="mx-auto max-w-2xl rounded-3xl border-2 border-black bg-white p-6 sm:p-8">
+            <h1 class="font-heading text-3xl font-bold">Submit a product</h1>
+            <p class="mt-2 text-grey">Share what you built. Once submitted, your product page is public and anyone can view it and leave a review.</p>
+
+            <form class="mt-6" method="post" th:action="@{/products/submit}" th:object="${product}">
+                <label for="name" class="mb-1.5 mt-4 block font-semibold">Product name</label>
+                <input type="text" id="name" required th:field="*{name}" th:errorclass="field-error" th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null"
+                       class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green" placeholder="e.g. TaskFlow"/>
+                <p id="name-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+                <label for="tagline" class="mb-1.5 mt-4 block font-semibold">Tagline</label>
+                <p class="mb-1.5 text-sm text-grey">A short one-liner that explains what it does.</p>
+                <input type="text" id="tagline" required maxlength="100" th:field="*{tagline}" th:errorclass="field-error" th:attr="aria-invalid=${#fields.hasErrors('tagline')},aria-describedby=${#fields.hasErrors('tagline')} ? 'tagline-error' : null"
+                       class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green" placeholder="e.g. Minimalist task manager for small teams"/>
+                <p id="tagline-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('tagline')}" th:errors="*{tagline}"></p>
+                <label for="url" class="mb-1.5 mt-4 block font-semibold">Website URL</label>
+                <input type="url" id="url" required th:field="*{url}" th:errorclass="field-error" th:attr="aria-invalid=${#fields.hasErrors('url')},aria-describedby=${#fields.hasErrors('url')} ? 'url-error' : null"
+                       class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green" placeholder="https://yourproduct.com"/>
+                <p id="url-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('url')}" th:errors="*{url}"></p>
+                <label for="category" class="mb-1.5 mt-4 block font-semibold">Category</label>
+                <select id="category" required th:field="*{category}" th:errorclass="field-error" th:attr="aria-invalid=${#fields.hasErrors('category')},aria-describedby=${#fields.hasErrors('category')} ? 'category-error' : null"
+                        class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green">
+                    <option value="">Select a category…</option>
+                    <option th:each="c : ${categories}" th:value="${c.slug}" th:text="${c.name}">Category</option>
+                </select>
+                <p id="category-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
+                <label for="description" class="mb-1.5 mt-4 block font-semibold">Description</label>
+                <p class="mb-1.5 text-sm text-grey">What does it do, and who is it for?</p>
+                <textarea id="description" rows="4" required th:field="*{description}" th:errorclass="field-error" th:attr="aria-invalid=${#fields.hasErrors('description')},aria-describedby=${#fields.hasErrors('description')} ? 'description-error' : null"
+                          class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green"
+                          placeholder="Tell reviewers what problem your product solves and who it's for."></textarea>
+                <p id="description-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+                <label for="cover" class="mb-1.5 mt-4 block font-semibold">Cover image URL</label>
+                <p class="mb-1.5 text-sm text-grey">A screenshot or photo that represents your product. Optional.</p>
+                <input type="url" id="cover" th:field="*{cover}" th:errorclass="field-error" th:attr="aria-invalid=${#fields.hasErrors('cover')},aria-describedby=${#fields.hasErrors('cover')} ? 'cover-error' : null"
+                       class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green" placeholder="https://…"/>
+                <p id="cover-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('cover')}" th:errors="*{cover}"></p>
+
+                <div class="mt-5 flex items-start gap-3 rounded-2xl border border-line bg-green-soft p-4 text-sm">
+                    <i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
+                    <p>Products are public once submitted — anyone can view them and leave a review, no login required to read.</p>
+                </div>
+
+                <button type="submit" class="mt-6 w-full rounded-full border-2 border-black bg-black px-5 py-2.5 font-semibold text-white hover:bg-neutral-700">Submit product for review</button>
+            </form>
+        </div>
+    </section>
+</div>
+</body>
+</html>

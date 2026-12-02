@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
  */
 @Configuration
 @EnableJpaAuditing
-public class PersistenceConfig {
+class PersistenceConfig {
 
     @Bean
     AuditorAware<Long> auditorProvider(UsersAPI usersAPI) {

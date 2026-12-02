@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 /**
  * Created by aldo on Nov, 2026
  */
-public record RegisterUserRequest(
+record RegisterUserRequest(
         @NotBlank(message = "Name is required") String name,
 
         @NotBlank(message = "Email is required") @Email(message = "Invalid email address") String email,

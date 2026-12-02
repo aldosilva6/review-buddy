@@ -1,6 +1,7 @@
 package dev.aldosilva.reviewbuddy.users.web;
 
 import dev.aldosilva.reviewbuddy.users.domain.UserService;
+import dev.aldosilva.reviewbuddy.users.domain.exceptions.EmailAlreadyRegisteredException;
 import dev.aldosilva.reviewbuddy.users.domain.models.CreateUserCmd;
 import dev.aldosilva.reviewbuddy.users.domain.models.Role;
 import jakarta.validation.Valid;
@@ -16,7 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * Created by aldo on Nov, 2026
  */
 @Controller
-public class UserController {
+class UserController {
     private final UserService userService;
 
     UserController(UserService userService) {
@@ -47,9 +48,9 @@ public class UserController {
             userService.createUser(cmd);
             redirectAttributes.addFlashAttribute("successMessage", "Registration successful! Please login.");
             return "redirect:/login";
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Registration failed: " + e.getMessage());
-            return "redirect:/registration";
+        } catch (EmailAlreadyRegisteredException e) {
+            bindingResult.rejectValue("email", "email.taken", "An account with this email already exists");
+            return "registration";
         }
     }
 }

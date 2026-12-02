@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title th:text="${product.name}">Product</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="Breadcrumb" class="mx-auto max-w-6xl px-5 pt-6 text-sm text-grey">
+        <a th:href="@{/products}" class="hover:underline">Products</a> <span aria-hidden="true">/</span> <span th:text="${product.name}">Product</span>
+    </nav>
+
+    <section class="mx-auto max-w-6xl px-5 py-6">
+        <div class="max-w-3xl">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <span class="rounded-full bg-green-soft px-2.5 py-1 text-xs font-semibold" th:text="${product.category.name}">Category</span>
+                    <h1 class="mt-3 font-heading text-3xl font-bold md:text-4xl" th:text="${product.name}">Name</h1>
+                    <p class="mt-2 max-w-xl text-lg text-grey" th:text="${product.tagline}">Tagline</p>
+                </div>
+                <a th:if="${product.websiteUrl != null}" th:href="${product.websiteUrl}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex shrink-0 items-center gap-2 rounded-full border-2 border-black px-4 py-2 font-semibold hover:bg-green-soft">
+                    Visit website <i class="fas fa-arrow-up-right-from-square text-sm" aria-hidden="true"></i>
+                </a>
+            </div>
+            <p class="mt-5 max-w-2xl whitespace-pre-line" th:text="${product.description}">Description</p>
+            <div class="mt-5 flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
+                <div>
+                    <p class="font-semibold" th:text="'Built by ' + ${makerName}">Built by Maker</p>
+                    <p class="text-sm text-grey" th:text="'Submitted ' + ${submittedAgo}">Submitted 3 months ago</p>
+                </div>
+            </div>
+            <a th:href="@{/products/{id}/review(id=${product.id})}"
+               class="mt-6 inline-block rounded-full border-2 border-black bg-black px-5 py-2.5 font-semibold text-white hover:bg-neutral-700">Write a review</a>
+        </div>
+    </section>
+
+    <section th:if="${!reviews.isEmpty()}" class="mx-auto max-w-6xl px-5 pb-10" aria-labelledby="reviews-title">
+        <h2 id="reviews-title" class="font-heading text-2xl font-bold">Reviews</h2>
+        <div class="mt-4 grid max-w-3xl gap-4">
+            <article th:each="review : ${reviews}" data-testid="review" class="rounded-2xl border-2 border-black bg-white p-5">
+                <header class="flex flex-wrap items-baseline justify-between gap-2">
+                    <p class="font-semibold" th:text="${review.reviewerName}">Reviewer</p>
+                    <p class="text-sm text-grey" th:text="${review.submittedAgo}">2 weeks ago</p>
+                </header>
+                <h3 class="mt-3 text-sm font-semibold uppercase tracking-wide text-grey">What they liked</h3>
+                <p class="whitespace-pre-line" th:text="${review.liked}">Liked</p>
+                <h3 class="mt-3 text-sm font-semibold uppercase tracking-wide text-grey">Could be improved</h3>
+                <p class="whitespace-pre-line" th:text="${review.improved}">Improved</p>
+            </article>
+        </div>
+    </section>
+</div>
+</body>
+</html>

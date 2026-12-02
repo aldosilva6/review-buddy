@@ -45,3 +45,17 @@ Spring Modulith application rooted at `dev.aldosilva.reviewbuddy`. Each direct s
 ## Planned work (from README)
 
 The README describes features not yet in the code: products with public pages (`/products`, `/products/{id}` are already permitted in `WebSecurityConfig`), user reviews, and Spring AI–generated review summaries via OpenAI (`OPENAI_API_KEY`, optional `OPENAI_MODEL`, default `gpt-4o-mini`). Intended behavior: after a review commits, a background task summarizes all reviews for the product once it has ≥3; send only feedback text (no reviewer identities); retry invalid structured output twice via Spring AI's validation advisor but don't retry provider failures; keep the previous summary on failure; persist summaries per product and never let an older snapshot overwrite one based on more reviews; show "AI summary not available yet." when none exists; reading summaries requires no login; tests must stub AI responses.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues on `aldosilva6/review-buddy` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`, both created lazily. See `docs/agents/domain.md`.

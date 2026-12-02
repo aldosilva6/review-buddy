@@ -8,7 +8,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * Created by aldo on Nov, 2026
  */
 @Configuration
-public class WebMvcConfig implements WebMvcConfigurer {
+class WebMvcConfig implements WebMvcConfigurer {
     private final ApplicationProperties props;
 
     WebMvcConfig(ApplicationProperties props) {

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Write a review</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <nav aria-label="Breadcrumb" class="mx-auto max-w-6xl px-5 pt-6 text-sm text-grey">
+        <a th:href="@{/products}" class="hover:underline">Products</a> <span aria-hidden="true">/</span>
+        <a th:href="@{/products/{id}(id=${product.id})}" class="hover:underline" th:text="${product.name}">Product</a> <span aria-hidden="true">/</span> Write a review
+    </nav>
+
+    <section class="bg-green-soft px-5 py-10">
+        <div class="mx-auto max-w-2xl rounded-3xl border-2 border-black bg-white p-6 sm:p-8">
+            <p class="text-sm text-grey">You're reviewing</p>
+            <h1 class="font-heading text-3xl font-bold" th:text="${product.name}">Product</h1>
+
+            <form class="mt-6" method="post" th:action="@{/products/{id}/review(id=${product.id})}" th:object="${review}">
+                <fieldset>
+                    <legend class="mb-1.5 block font-semibold">Your rating</legend>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label th:each="n : ${#numbers.sequence(1, 5)}" class="flex items-center gap-1.5">
+                            <input type="radio" name="rating" th:value="${n}" th:checked="${review.rating() != null and review.rating() == n}" required/>
+                            <span th:text="${n} + (${n} == 1 ? ' star' : ' stars')">1 star</span>
+                        </label>
+                    </div>
+                    <p id="rating-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('rating')}" th:errors="*{rating}"></p>
+                </fieldset>
+
+                <label for="liked" class="mb-1.5 mt-4 block font-semibold">What did you like?</label>
+                <p class="mb-1.5 text-sm text-grey">Be specific — what worked well for you?</p>
+                <textarea id="liked" rows="3" required th:field="*{liked}" th:errorclass="field-error"
+                          class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green"
+                          placeholder="e.g. The onboarding was quick and the keyboard shortcuts saved me a lot of time."></textarea>
+                <p id="liked-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('liked')}" th:errors="*{liked}"></p>
+
+                <label for="improved" class="mb-1.5 mt-4 block font-semibold">What could be improved?</label>
+                <p class="mb-1.5 text-sm text-grey">Honest, actionable feedback helps makers the most.</p>
+                <textarea id="improved" rows="3" required th:field="*{improved}" th:errorclass="field-error"
+                          class="w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 focus:outline-none focus:ring-4 focus:ring-green"
+                          placeholder="e.g. A dark mode and Slack integration would make this even better."></textarea>
+                <p id="improved-error" class="mt-1.5 text-sm text-red-700" th:if="${#fields.hasErrors('improved')}" th:errors="*{improved}"></p>
+
+                <div class="mt-6 flex flex-wrap items-center gap-4">
+                    <button type="submit" class="rounded-full border-2 border-black bg-black px-5 py-2.5 font-semibold text-white hover:bg-neutral-700">Submit review</button>
+                    <a th:href="@{/products/{id}(id=${product.id})}" class="font-semibold underline hover:text-grey">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+</body>
+</html>

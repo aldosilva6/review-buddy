@@ -39,7 +39,8 @@ public class WebSecurityConfig {
                 .anyRequest()
                 .authenticated());
 
-        http.formLogin(formLogin -> formLogin.loginPage("/login").permitAll());
+        http.formLogin(formLogin ->
+                formLogin.loginPage("/login").defaultSuccessUrl("/products").permitAll());
 
         http.logout(logout -> logout.logoutRequestMatcher(PathPatternRequestMatcher.pathPattern("/logout"))
                 .logoutSuccessUrl("/")

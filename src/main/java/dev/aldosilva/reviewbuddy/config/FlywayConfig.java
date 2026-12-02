@@ -16,11 +16,11 @@ import org.springframework.core.env.Environment;
  */
 @Configuration
 @Profile("local")
-public class FlywayConfig {
+class FlywayConfig {
     private static final Logger LOG = LoggerFactory.getLogger(FlywayConfig.class);
 
     @Bean
-    public FlywayMigrationStrategy flywayMigrationStrategy(Environment env) {
+    FlywayMigrationStrategy flywayMigrationStrategy(Environment env) {
         Map<String, String> overrides = new HashMap<>();
         overrides.put("flyway.cleanDisabled", "false");
         return flywayOld -> {

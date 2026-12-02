@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * Created by aldo on Nov, 2026
  */
 @Component
-public class SecurityUserDetailsProvider implements UserDetailsService {
+class SecurityUserDetailsProvider implements UserDetailsService {
 
     private final UserService userService;
 

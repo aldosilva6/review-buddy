@@ -1,12 +1,16 @@
 package dev.aldosilva.reviewbuddy.users.domain;
 
+import dev.aldosilva.reviewbuddy.users.domain.exceptions.EmailAlreadyRegisteredException;
 import dev.aldosilva.reviewbuddy.users.domain.exceptions.UserNotFoundException;
 import dev.aldosilva.reviewbuddy.users.domain.models.CreateUserCmd;
 import dev.aldosilva.reviewbuddy.users.domain.models.UpdateUserCmd;
 import dev.aldosilva.reviewbuddy.users.domain.models.UserCredentialsDto;
 import dev.aldosilva.reviewbuddy.users.domain.models.UserDto;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,8 +39,17 @@ public class UserService {
         return userRepository.findById(id).map(this::toUserDto);
     }
 
+    @Transactional(readOnly = true)
+    public Map<Long, String> findNamesByIds(Collection<Long> ids) {
+        return userRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(UserEntity::getId, UserEntity::getName));
+    }
+
     @Transactional
     public void createUser(CreateUserCmd cmd) {
+        if (userRepository.findByEmailIgnoreCase(cmd.email()).isPresent()) {
+            throw new EmailAlreadyRegisteredException(cmd.email());
+        }
         var user = new UserEntity();
         user.setName(cmd.name());
         user.setEmail(cmd.email());
